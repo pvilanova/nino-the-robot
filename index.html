@@ -1451,7 +1451,7 @@ VARIABLES
       <p>If something goes wrong, read the message below the map. Finding and correcting mistakes is an essential part of programming.</p>
       <h4>Editing your program</h4>
       <ul>
-        <li><strong>Tidy:</strong> Organize the indentation of your code.</li>
+        <li><strong>Tidy:</strong> Organize the indentation of your code and remove unnecessary blank lines.</li>
         <li><strong>Copy program:</strong> Copy your program to the clipboard.</li>
         <li><strong>Start this program over:</strong> Restore the original program for the puzzle.</li>
       </ul>
@@ -2166,26 +2166,46 @@ function countCommands(source, withResources = false) {
   return count;
 }
 
-/** Corrects the spaces at the beginning of each line: four for every open { */
+/** Indent the program and remove unnecessary blank lines. */
 function tidy(source) {
-  // Braces inside comments do not count.
-  const withoutComments = source.replace(/\/\*[\s\S]*?(\*\/|$)|\/\/.*/g, (comment) =>
-    comment.replace(/[{}]/g, ' '),
-  );
-  const codeLines = withoutComments.split('\n');
+  // Ignore braces in comments, but keep the original lines of multiline comments.
+  const commentLines = new Set();
+  const codeLines = source.replace(/\/\*[\s\S]*?(?:\*\/|$)|\/\/[^\n]*/g, (comment, offset) => {
+    if (comment.includes('\n')) {
+      const first = source.slice(0, offset).split('\n').length - 1;
+      comment.split('\n').forEach((_, i) => commentLines.add(first + i));
+    }
+    return comment.replace(/[^\n]/g, ' ');
+  }).split('\n');
   const count = (text, brace) => text.split(brace).length - 1;
+  const lines = [];
   let depth = 0; // how many { are open
+  let previous = '';
+  let previousDepth = 0;
 
-  return source
-    .split('\n')
-    .map((line, i) => {
-      const code = codeLines[i];
-      const closedFirst = count(code.match(/^[\s}]*/)[0], '}'); // a } moves its own line back
-      const indentation = '    '.repeat(Math.max(0, depth - closedFirst));
-      depth = Math.max(0, depth + count(code, '{') - count(code, '}'));
-      return indentation + line.trim();
-    })
-    .join('\n');
+  for (const [i, line] of source.split('\n').entries()) {
+    const preserve = commentLines.has(i);
+    if (!line.trim() && !preserve) continue;
+
+    const code = codeLines[i].trim();
+    const closedFirst = count(code.match(/^[\s}]*/)[0], '}');
+    const indentation = '    '.repeat(Math.max(0, depth - closedFirst));
+
+    // Separate definitions (and any comment introducing the next one).
+    if (depth === 0 && previous.endsWith('}') && (/^define\b/.test(code) || !code)) {
+      lines.push('');
+    }
+    // Keep a place to write inside an otherwise empty command body.
+    if (depth === 1 && previousDepth === 0 && previous.endsWith('{') && code.startsWith('}')) {
+      lines.push('    ');
+    }
+
+    lines.push(preserve ? line : indentation + line.trim());
+    previous = code;
+    previousDepth = depth;
+    depth = Math.max(0, depth + count(code, '{') - count(code, '}'));
+  }
+  return lines.join('\n');
 }
 
 // ============================================================================
@@ -3000,7 +3020,7 @@ define zigzagStep() {
     section: 0,
     topic: "Your own commands",
     name: "Fetch and return",
-    task: "Collect the three tokens in the nooks and finish at the flag. Complete fetchToken() so Nino visits the nook on its left, picks up the token and returns to the same tile facing the same direction.",
+    task: "Collect the three tokens in the nooks and finish at the flag. main() is already written correctly. You only need to complete fetchToken() so Nino visits the nook on its left, picks up the token and returns to the same tile facing the same direction.",
     idea: "A command can call another command. The turnAround() you learned in Turn around is already in your program. Use it in fetchToken(). A reusable command should have a clear job; here it must leave Nino exactly where it started, facing the same way. main() can then use it three times without worrying about how it works.",
     example: code`
 define turnAroundAndMove() {
