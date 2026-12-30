@@ -1154,6 +1154,16 @@
       align-content: start;
     }
   }
+  /* ---------- Fireworks when a puzzle is solved ---------- */
+
+  .spark {
+    position: fixed;
+    z-index: 20;
+    border-radius: 50%;
+    opacity: 0; /* visible only while the animation runs */
+    pointer-events: none;
+  }
+
   /* ---------- Input accessibility and reduced motion ---------- */
 
   /* Touch devices need larger text and taller palette buttons. */
@@ -7481,8 +7491,75 @@ define main() {
     } else {
       showMessage(hasSeveralMaps ? 'Solved! The same program works on every map.' : 'Solved!', 'good');
     }
+    showFireworks();
     const next = nextLevelIndex();
     addMessageButton(next === FREE_PLAY ? 'Build your own map' : 'Next level', () => openLevel(next), 'main-button');
+  }
+
+  // -------------------------------------------------------------------------
+  // Fireworks when a puzzle is solved
+  // -------------------------------------------------------------------------
+
+  /**
+   * One style per collection: Learn, Medium and Hard. Other collections have none.
+   *   bursts  how many explosions, one after the other
+   *   sparks  sparks in each ring of an explosion
+   *   rings   rings in each explosion
+   *   radius  how far the sparks fly, in pixels
+   *   fall    how far they sink at the end, in pixels
+   *   time    how long an explosion lasts, in milliseconds
+   */
+  const FIREWORKS = [
+    { bursts: 2, sparks: 14, rings: 2, radius: 85, fall: 20, time: 1100, colors: ['#ff5a36', '#ffb52e'] },
+    { bursts: 3, sparks: 15, rings: 3, radius: 100, fall: 35, time: 1300, colors: ['#ff5a36', '#ffb52e'] },
+    { bursts: 4, sparks: 16, rings: 3, radius: 115, fall: 55, time: 1500, colors: ['#ffb52e', '#ff5a36', '#2fc4b2'] },
+  ];
+
+  /** The first explosion is at Nino, the others are around him. */
+  function showFireworks() {
+    const style = FIREWORKS[level().section];
+    const noMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if (!style || noMotion || !document.body.animate) return;
+
+    // Nino's tile on the screen. (His picture may still be gliding there.)
+    const toScreen = byId('world').getScreenCTM();
+    const ninoX = toScreen.e + (world.x + 0.5) * TILE * toScreen.a;
+    const ninoY = toScreen.f + (world.y + 0.5) * TILE * toScreen.d;
+    const keepInside = (value, size) => Math.min(Math.max(value, style.radius), size - style.radius);
+
+    for (let burst = 0; burst < style.bursts; burst++) {
+      const side = [0, 1, -1, 0][burst] * style.radius;
+      const up = [0, 0.5, 0.7, 1.1][burst] * style.radius;
+      const x = burst ? keepInside(ninoX + side, window.innerWidth) : ninoX;
+      const y = burst ? keepInside(ninoY - up, window.innerHeight) : ninoY;
+      for (let ring = 1; ring <= style.rings; ring++) {
+        const color = style.colors[(ring - 1 + burst) % style.colors.length];
+        for (let i = 0; i < style.sparks; i++) {
+          const angle = (2 * Math.PI * (i + ring / 2)) / style.sparks;
+          const distance = (style.radius * ring) / style.rings;
+          flySpark(x, y, angle, distance, color, style, burst * 280);
+        }
+      }
+    }
+  }
+
+  function flySpark(x, y, angle, distance, color, { fall, time }, delay) {
+    const spark = document.createElement('div');
+    spark.className = 'spark';
+    spark.style.cssText = `left: ${x - 4}px; top: ${y - 4}px; width: 8px; height: 8px; background: ${color}`;
+    document.body.appendChild(spark);
+
+    const dx = Math.cos(angle) * distance;
+    const dy = Math.sin(angle) * distance;
+    const flight = spark.animate(
+      [
+        { transform: 'translate(0, 0) scale(0.6)', opacity: 1 },
+        { transform: `translate(${dx}px, ${dy}px) scale(1)`, opacity: 1, offset: 0.5 },
+        { transform: `translate(${dx * 1.08}px, ${dy + fall}px) scale(0.2)`, opacity: 0 },
+      ],
+      { duration: time, delay, easing: 'ease-out' },
+    );
+    flight.onfinish = () => spark.remove();
   }
 
   // -------------------------------------------------------------------------
