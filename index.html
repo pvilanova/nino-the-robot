@@ -2210,6 +2210,10 @@ function tidy(source) {
     if (depth === 1 && previousDepth === 0 && previous.endsWith('{') && code.startsWith('}')) {
       lines.push('    ');
     }
+    // Leave a place to write another command after the final inner block.
+    if (!preserve && depth === 1 && closedFirst === 1 && previous.endsWith('}')) {
+      lines.push('    ');
+    }
 
     lines.push(preserve ? line : indentation + line.trim());
     previous = code;
