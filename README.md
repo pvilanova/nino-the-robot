@@ -95,13 +95,9 @@ Every puzzle has a concept hint, **Show me the new idea**. Where a code example 
 
 Nino is written in HTML, CSS and JavaScript in a single standalone HTML file. Google Fonts is used for typography, with local font fallbacks.
 
-## Technical handbook and author
-
-[The technical handbook on Zenodo](https://zenodo.org/records/25817735) describes Nino's implementation and educational philosophy, including the language parser, execution engine, map representation, solution validation and worked examples. The published edition documents an earlier version of the game, so some puzzle numbers and graphics may differ from the current release.
+## About
 
 Nino the Robot is an independent educational programming environment inspired by *Karel the Robot: A Gentle Introduction to the Art of Programming* by Richard E. Pattis, revised by Jim Roberts and Mark Stehlik (ISBN 0-471-59725-2).
-
-Author: Pedro Vilanova ([pvilanova](https://github.com/pvilanova)).
 
 ## License
 
