@@ -360,8 +360,9 @@
   }
 
   /* Keep the editor's controls below the resizing bar, outside the scroll area. */
-  .editor-controls {
+  .row.editor-controls {
     flex-shrink: 0;
+    margin-top: 0;
   }
 
   /* ---------- Bars for resizing the code window ---------- */
@@ -375,37 +376,47 @@
 
   .handle::before {
     content: '';
-    border-radius: 4px;
-    background: var(--line);
+    box-sizing: content-box;
+    padding: 2px;
+    border: 1px solid var(--line);
+    border-radius: 6px;
+    color: var(--muted);
+    background:
+      radial-gradient(circle, currentColor 1.25px, transparent 1.5px) 0 0 / 5px 5px repeat content-box,
+      var(--bg);
+    pointer-events: none;
   }
 
   .handle:hover::before,
   .handle:focus-visible::before {
-    background: #c93516;
+    color: var(--red);
+    border-color: var(--red);
   }
 
   #width-handle {
     cursor: col-resize;
     align-self: stretch;
     max-height: 700px;
+    background: linear-gradient(var(--line), var(--line)) center / 1px 100% no-repeat;
   }
 
   #width-handle::before {
-    width: 6px;
-    height: 64px;
+    width: 10px;
+    height: 15px;
   }
 
-  /* The lower edge can be dragged; only the mouse pointer shows it. */
+  /* The lower edge can be dragged using its horizontal grip. */
   #height-handle {
     position: relative;
     cursor: row-resize;
     flex-shrink: 0;
-    height: 12px;
-    margin-top: -3px;
+    height: 22px;
+    background: linear-gradient(var(--line), var(--line)) center / 100% 1px no-repeat;
   }
 
   #height-handle::before {
-    display: none;
+    width: 15px;
+    height: 10px;
   }
 
   /* ---------- Level description ---------- */
@@ -705,9 +716,13 @@
     gap: 10px;
   }
 
-  #palette > div {
+  #palette .palette-group {
     display: grid;
     gap: 3px;
+  }
+
+  #palette .palette-questions {
+    display: contents;
   }
 
   #palette h3 {
@@ -967,7 +982,7 @@
     #editor {
       --default-code-height: 380px;
     }
-    #palette > div {
+    #palette .palette-group {
       display: flex;
       flex-wrap: wrap;
       gap: 6px;
@@ -1137,19 +1152,23 @@
   @media (min-width: 941px) and (min-height: 560px) and (max-height: 999px) {
     #palette {
       grid-template-columns: auto auto;
-      grid-template-rows: auto auto 1fr;
+      grid-template-rows: repeat(2, min-content) 1fr;
     }
 
-    #screen.numerical-memory #palette { grid-template-rows: repeat(5, auto); }
-    #screen.numerical-memory #palette .question-color { grid-row: 1 / span 5; }
+    #screen.numerical-memory #palette {
+      grid-template-rows: repeat(4, min-content) 1fr;
+    }
 
-    #palette .question-color {
+    #palette .palette-questions {
+      display: grid;
       grid-column: 2;
-      grid-row: 1 / span 3;
+      grid-row: 1 / -1;
       align-content: start;
+      align-self: start;
+      gap: 10px;
     }
 
-    #palette .side-by-side {
+    #palette > .palette-group {
       grid-column: 1;
       align-content: start;
     }
@@ -1195,127 +1214,137 @@ calls also remember pending commands. The Tokens collection introduces a finite 
 and permanent bridges. The optional Variables collection adds up to four shared integer variables.
 
 LEARN
- 1. First steps: commands run in order, from top to bottom.
- 2. Around the corner: turning changes the direction, not the place. Left is Nino's left.
- 3. Turn around: define a half turn using two quarter turns, then call your own command.
- 4. Zigzag: name a pattern once (define) and use it four times.
- 5. Fetch and return: build a command from another command; a helper leaves position and direction unchanged.
- 6. Harvest: repeat replaces copying. Two commands are enough for eight tokens.
- 7. One turning command: three left turns make a right turn. One turning direction is sufficient.
+- First steps: commands run in order, from top to bottom.
+- Around the corner: turning changes the direction, not the place. Left is Nino's left.
+- Turn around: define a half turn using two quarter turns, then call your own command.
+- Zigzag: name a pattern once (define) and use it four times.
+- Stepping stones: find the repeated walk-and-pick pattern; reuse it in any orientation.
+- Return ticket: the same walking command works after a half turn; reuse turnAround().
+- Mark the square: the same short sequence works on each side, after a quarter turn.
+- Mirror steps: compare two related commands; exchanging left and right mirrors a movement.
+- Back to the hallway: split a visit into entering the nook and returning to the original tile and heading.
+- Fetch and return: build a command from another command; a helper leaves position and direction unchanged.
+- Harvest: repeat replaces copying. Two commands are enough for eight tokens.
+- One turning command: three left turns make a right turn. One turning direction is sufficient.
     Turning is the only built-in action that can be reproduced using other commands.
- 8. Around the pond: a repeat inside a repeat. One side, done four times.
- 9. Three squares: complete the supplied helper for one square, then reuse it at irregular intervals;
+- Around the pond: a repeat inside a repeat. One side, done four times.
+- Three squares: complete the supplied helper for one square, then reuse it at irregular intervals;
     repeat handles the four sides, returning to the original tile and direction.
-10. Maybe a token: if. The same program must fit maps that differ, so Nino has to look.
-11. Swap: if / else. Exactly one of the two blocks runs, and both have work to do.
-12. Check every nook: debug the earlier program by repairing one helper instead of three repeated visits.
-13. End of the hallway: while. The length is unknown, so ask again after every step.
-14. Sweep the hallway: an if inside a while. Keep going, and decide on every tile.
-15. Fill the gaps: "!" turns an answer around. Drop a token if there is not one already.
-16. Only the first one: "!" in a loop means "until". Walking to the end of the hallway would go too far.
-17. Openings on the left: asking about the sides without turning. Check the first and last tiles too.
-18. Nooks anywhere: use an existing helper as a library; main decides when to call it, including at the first and last tiles.
-19. Left or right?: code after a loop runs when the loop has finished, here at the end of the hallway.
-20. Crossings: && (and). Both answers must be true.
-21. Any opening: || (or). One true answer is enough. Compare it with the level before.
-22. Closed on both sides: negate an entire Boolean condition; not (left or right)
+- Maybe a token: if. The same program must fit maps that differ, so Nino has to look.
+- Swap: if / else. Exactly one of the two blocks runs, and both have work to do.
+- Check every nook: debug the earlier program by repairing one helper instead of three repeated visits.
+- End of the hallway: while. The length is unknown, so ask again after every step.
+- Sweep the hallway: an if inside a while. Keep going, and decide on every tile.
+- Fill the gaps: "!" turns an answer around. Drop a token if there is not one already.
+- Only the first one: "!" in a loop means "until". Walking to the end of the hallway would go too far.
+- Openings on the left: asking about the sides without turning. Check the first and last tiles too.
+- Nooks anywhere: use an existing helper as a library; main decides when to call it, including at the first and last tiles.
+- Left or right?: code after a loop runs when the loop has finished, here at the end of the hallway.
+- First and last: a while and a conditional check; a one-tile hallway has only one endpoint tile.
+- The marked turn: use a token to stop the first walk, then choose the correct side passage.
+- Around the rectangle: four sides, different lengths; combine repeat, while and if.
+- Two bends: use one reusable command for the three straight parts of a path.
+- Deliver the mail: one decision inside another; visit only a signposted nook and restore the hallway direction.
+- Crossings: && (and). Both answers must be true.
+- Any opening: || (or). One true answer is enough. Compare it with Crossings.
+- Closed on both sides: negate an entire Boolean condition; not (left or right)
     means not left and not right. Try both ways.
-23. Look ahead only: turn left or right and ask frontIsClear(); restore the hallway direction.
-24. Eat the line: tokenAhead looks before stepping, so the loop stops at the gap.
-25. Stop in time: a loop with two reasons to stop, written with && and "!".
-26. Look without looking ahead: walk onto the next tile to inspect it, then back up if needed.
-27. Three ways: else if, for a choice between three possibilities.
-28. One in each corner: a while inside a repeat. Known number of sides, unknown length.
-29. Sweep and return: two loops, one after the other; reuse turnAround() with repeat.
-30. Around the gap: move north while the gap is on the right, cross and return south.
-31. Find north: use the compass question to turn until Nino faces north.
-32. Find east: find north, then turn to the desired direction.
-33. Winding path: ask "am I there yet?" in the loop and "which way is free?" inside it.
-34. Follow the trail: turn to check up to four directions, stopping when a token is ahead.
+- Look ahead only: turn left or right and ask frontIsClear(); restore the hallway direction.
+- Eat the line: tokenAhead looks before stepping, so the loop stops at the gap.
+- Stop in time: a loop with two reasons to stop, written with && and "!".
+- Look without looking ahead: walk onto the next tile to inspect it, then back up if needed.
+- Three ways: else if, for a choice between three possibilities.
+- One in each corner: a while inside a repeat. Known number of sides, unknown length.
+- Sweep and return: two loops, one after the other; reuse turnAround() with repeat.
+- Around the gap: move north while the gap is on the right, cross and return south.
+- Find north: use the compass question to turn until Nino faces north.
+- Find east: find north, then turn to the desired direction.
+- Winding path: ask "am I there yet?" in the loop and "which way is free?" inside it.
+- Follow the trail: turn to check up to four directions, stopping when a token is ahead.
     If none can be found, the trail is finished.
-35. The maze: the right-hand rule. Try right first, then straight on, otherwise turn left.
+- The maze: the right-hand rule. Try right first, then straight on, otherwise turn left.
 
 MEDIUM
-36. Find the opening: a loop that waits for something. Walk while the left side is not clear.
-37. Bring it home: the end of the hallway marks the return point.
-38. Stairs of any height: a blocked direction ahead means "one more step". At the top the front is clear.
-39. To the very end: use or in a while condition to keep going when any direction is open.
+- Find the opening: a loop that waits for something. Walk while the left side is not clear.
+- Bring it home: the end of the hallway marks the return point.
+- Stairs of any height: a blocked direction ahead means "one more step". At the top the front is clear.
+- To the very end: use or in a while condition to keep going when any direction is open.
     Separate the decision to continue from the choice of direction.
-40. Every second tile: walk in pairs of steps, and ask again before the second one,
+- Every second tile: walk in pairs of steps, and ask again before the second one,
     because the hallway may end in the middle of a pair.
-41. A pond of any size: four sides is a known number (repeat), their length is not (while).
-42. Signposts: a token as a message. It tells Nino what to do and stays where it is.
-43. Diagonal: build one bigger step out of small ones, then repeat it.
-44. One side only: combine logical operators to describe exactly one true answer.
+- A pond of any size: four sides is a known number (repeat), their length is not (while).
+- Signposts: a token as a message. It tells Nino what to do and stays where it is.
+- Diagonal: build one bigger step out of small ones, then repeat it.
+- One side only: combine logical operators to describe exactly one true answer.
     Use a truth table to distinguish neither, left only, right only and both.
-45. Four corners: introduce modularity explicitly. Reuse a command that walks to the end of a path.
-46. Side passages: reuse a walking command inside a command for a complete passage visit. Finish at the main hallway flag.
-47. Token branches: isolate the branch-collection task in a command that restores position and direction. Finish on the main path.
-48. Nooks: separate checking both sides from handling a single nook. The helper restores position and direction. Finish at the far end of the main hallway.
-49. Go around: split the problem. One command goes around one gap, the main program decides when.
+- Four corners: introduce modularity explicitly. Reuse a command that walks to the end of a path.
+- Side passages: reuse a walking command inside a command for a complete passage visit. Finish at the main hallway flag.
+- Token branches: isolate the branch-collection task in a command that restores position and direction. Finish on the main path.
+- Nooks: separate checking both sides from handling a single nook. The helper restores position and direction. Finish at the far end of the main hallway.
+- Go around: split the problem. One command goes around one gap, the main program decides when.
     Turn left, move forward while the right side is blocked, cross the gap, then return to the original row.
-50. To the far edge: establish the initial compass direction, then separate navigation from carrying one token. Reuse these commands while advancing along the starting row.
-51. Clean the room: solve one row as a command, then repeat it while there is another row.
+- To the far edge: establish the initial compass direction, then separate navigation from carrying one token. Reuse these commands while advancing along the starting row.
+- Clean the room: solve one row as a command, then repeat it while there is another row.
 
 HARD
-52. Find the exit: first reach the map boundary and turn left to use the right-hand rule.
+- Find the exit: first reach the map boundary and turn left to use the right-hand rule.
     Then follow it as in the maze until Nino stands on the token.
-53. Binary plus one: carrying a digit. While there is a 1, make it 0 and go one digit left.
+- Binary plus one: carrying a digit. While there is a 1, make it 0 and go one digit left.
     Then put a 1 on the first 0. The program is tiny; the thinking is not.
-54. Around the shape: follow the shape on the left and drop a token on every tile.
+- Around the shape: follow the shape on the left and drop a token on every tile.
     The round is finished when Nino meets its own first token at the starting flag.
-55. Snail shell: Treat tokens as unavailable tiles. Turn left when there is no tile or a token is ahead,
+- Snail shell: Treat tokens as unavailable tiles. Turn left when there is no tile or a token is ahead,
     and stop when it is still blocked after turning.
-56. Checkerboard: the current tile says what the next one needs. With a token here, the next
+- Checkerboard: the current tile says what the next one needs. With a token here, the next
     stays empty; without one, the next gets a token. The same rule works when changing rows.
-57. Gravity: one column at a time. Go up; for each token found, take it down to the floor,
+- Gravity: one column at a time. Go up; for each token found, take it down to the floor,
     climb the pile to its first free tile and drop it there. Then continue upward.
-58. Sort the bars: if every token falls down, the bars are sorted. This is known as bead sort,
+- Sort the bars: if every token falls down, the bars are sorted. This is known as bead sort,
     or gravity sort. The program for Gravity solves it unchanged.
-59. Find the middle: move two markers inward in turn, preserving their midpoint;
+- Find the middle: move two markers inward in turn, preserving their midpoint;
     when they are adjacent, remove the current marker and leave the middle one.
-60. Double it: the upper row is memory. Copy the line up, then bring the copies down one by one
+- Double it: the upper row is memory. Copy the line up, then bring the copies down one by one
     and add each to the end of the line.
 
 RECURSION
-61. One step at a time: replace a loop with a recursive command.
-62. When to stop: stop recursion at the first token or the end of the hallway, as marked by the flag.
-63. There and back: execute the pending steps after recursive calls return.
-64. Explore the side tunnels: return from each dead end before continuing along the hallway.
-65. The branching tree: recursively visit every branch of a tree and return to the flag.
-66. The cave: recursion. To explore a tile, explore each tunnel leaving it (left, front, right),
+- One step at a time: replace a loop with a recursive command.
+- When to stop: stop recursion at the first token or the end of the hallway, as marked by the flag.
+- There and back: execute the pending steps after recursive calls return.
+- Explore the side tunnels: return from each dead end before continuing along the hallway.
+- The branching tree: recursively visit every branch of a tree and return to the flag.
+- The cave: recursion. To explore a tile, explore each tunnel leaving it (left, front, right),
     then step back. Nino returns from every branch to the place where it entered.
     The computer remembers the way back, because every call waits for the inner one to finish.
-67. Been here before: pick up a token to remember a visited tile in a small graph with one loop.
+- Been here before: pick up a token to remember a visited tile in a small graph with one loop.
 
 CHALLENGES
-68. The labyrinth: reuse the algorithm from Been here before on larger maps with many loops.
-69. The final boss: alternate marking and clearing connected regions, then return to the flag.
+- The labyrinth: reuse the algorithm from Been here before on larger maps with many loops.
+- The final boss: alternate marking and clearing connected regions, then return to the flag.
 
 TOKENS
-70. Limited supply: conservation of carried and loose tokens.
-71. The bridge: spend one token to make a gap into a tile Nino can walk on.
-72. Over and back: reuse a permanent bridge on the return journey without spending another token.
-73. Collect your supplies: collect resources before spending them.
-74. Fetch a token: develop a reusable command that collects supplies from a side passage, then returns to the original tile and direction.
-75. Bridge or detour?: avoid spending tokens where an existing route is available.
-76. The last token (Hard): collect enough supplies to cross every gap and keep one token for the goal.
-77. Build a route (Hard): combine modular detour and supply commands with resource-sensitive navigation.
-78. Empty your pockets: use the finite token supply as an implicit counter, and test whether it is zero.
-79. Count the harvest: fill the pocket by collecting tokens, then reuse the same zero-test loop to empty it.
+- Limited supply: conservation of carried and loose tokens.
+- The bridge: spend one token to make a gap into a tile Nino can walk on.
+- Over and back: reuse a permanent bridge on the return journey without spending another token.
+- Collect your supplies: collect resources before spending them.
+- Fetch a token: develop a reusable command that collects supplies from a side passage, then returns to the original tile and direction.
+- Bridge or detour?: avoid spending tokens where an existing route is available.
+- The last token (Hard): collect enough supplies to cross every gap and keep one token for the goal.
+- Build a route (Hard): combine modular detour and supply commands with resource-sensitive navigation.
+- Empty your pockets: use the finite token supply as an implicit counter, and test whether it is zero.
+- Count the harvest: fill the pocket by collecting tokens, then reuse the same zero-test loop to empty it.
 
 VARIABLES
-80. Growing steps: introduce named numerical memory, int and becomes; use a changing repetition count.
-81. Remember the distance: explicitly store the distance, rather than marking the starting tile or relying on recursion.
-82. Count the empty tiles: count without manipulating the objects being counted.
-83. Remember the signal: retain ON or OFF in memory and introduce numerical equality as a T/F question.
-84. Take turns: alternate the next action by switching between two stored states.
-85. Measure the spacing: use one variable for the interval and one for the countdown.
-86. The longer hallway: measure two distances and compare them.
-87. Sum and difference: count two collections, then write their total and absolute difference.
-88. The fullest row: retain the best row and its count while measuring other rows.
-89. Remember your heading: count turns to north, then reverse them at the crossroads to restore the original orientation and deliver the token to the flag.
-90. Copy the address: retain two coordinates to locate a corresponding tile in another room.
+- Growing steps: introduce named numerical memory, int and becomes; use a changing repetition count.
+- Remember the distance: explicitly store the distance, rather than marking the starting tile or relying on recursion.
+- Count the empty tiles: count without manipulating the objects being counted.
+- Remember the signal: retain ON or OFF in memory and introduce numerical equality as a T/F question.
+- Take turns: alternate the next action by switching between two stored states.
+- Measure the spacing: use one variable for the interval and one for the countdown.
+- The longer hallway: measure two distances and compare them.
+- Sum and difference: count two collections, then write their total and absolute difference.
+- The fullest row: retain the best row and its count while measuring other rows.
+- Remember your heading: count turns to north, then reverse them at the crossroads to restore the original orientation and deliver the token to the flag.
+- Copy the address: retain two coordinates to locate a corresponding tile in another room.
 -->
 
 <!-- ============================================================================
@@ -1510,7 +1539,7 @@ VARIABLES
       </li>
       <li>
         <svg data-symbol="robot" viewBox="0 0 60 60" aria-hidden="true"></svg>
-        <div><strong>Nino</strong><span>Nino’s current position. Its eyes show which direction it is facing.</span></div>
+        <div><strong>Nino</strong><span>Nino’s current position. Its eyes show which direction it is facing. The small yellow square on its body indicates a token underneath.</span></div>
       </li>
     </ul>
     <p>In Free play with no circles, tokens may be left on any open tile. If there is a flag, Nino must still finish on it.</p>
@@ -2905,7 +2934,6 @@ define collectSupplies() {
 const LEVELS = [
   // -------------------- Learn --------------------
 
-  // Level 1
   {
     id: 'first-steps',
     section: 0,
@@ -2931,7 +2959,6 @@ define main() {
     ],
   },
 
-  // Level 2
   {
     id: 'around-the-corner',
     section: 0,
@@ -2954,7 +2981,6 @@ moveForward();
     ],
   },
 
-  // Level 3
   {
     id: 'define-turn-around',
     section: 0,
@@ -2990,14 +3016,13 @@ define turnAround() {
     ],
   },
 
-  // Level 4
   {
     id: 'stairs',
     section: 0,
     topic: 'Your own commands',
     name: 'Zigzag',
     task: 'Pick up all four tokens. Complete zigzagStep() so Nino follows one part of the zigzag.',
-    idea: 'Use define to teach Nino a new command. Write the sequence of commands once, then use it four times.',
+    idea: 'Use define to teach Nino a new command. Write the sequence of commands once, then use it four times. Finding and correcting errors in a program is called debugging. If Nino makes a mistake, you only need to correct zigzagStep() once, rather than four separate sequences of instructions. This is one of the advantages of modularity.',
     example: code`
 define turnTwice() {
     turnLeft();
@@ -3029,7 +3054,189 @@ define zigzagStep() {
     ],
   },
 
-  // Level 5
+  {
+    id: 'stepping-stones',
+    section: 0,
+    topic: 'Your own commands',
+    name: 'Stepping stones',
+    task: 'Pick up all three tokens. Complete getNextToken() so one call takes Nino to the next token and picks it up.',
+    idea: 'Look at the steps Nino takes to reach the first token. After picking it up, the same pattern starts again. Write the pattern once and use it three times, no matter which way Nino is facing.',
+    starter: program`
+define main() {
+    getNextToken();
+    getNextToken();
+    getNextToken();
+}
+
+define getNextToken() {
+    
+}
+`,
+    goal: 'noTokens',
+    maxCommands: 6,
+    maps: [
+      ['>.o.o.o'],
+      ['o.o.o.<'],
+      ['v', '.', 'o', '.', 'o', '.', 'o'],
+    ],
+  },
+
+  {
+    id: 'return-ticket',
+    section: 0,
+    topic: 'Your own commands',
+    name: 'Return ticket',
+    task: 'Pick up the token and return to the flag on Nino’s starting tile. Complete walkThree(). The rest of the program is already written.',
+    idea: 'A command can be useful in more than one direction. After Nino turns around, the same walkThree() command takes Nino back along the hallway. Moving forward always means moving in the direction Nino is facing.',
+    starter: program`
+define main() {
+    walkThree();
+    pickToken();
+    turnAround();
+    walkThree();
+}
+
+define walkThree() {
+    
+}
+
+define turnAround() {
+    turnLeft();
+    turnLeft();
+}
+`,
+    goal: 'noTokens',
+    maxCommands: 9,
+    flagTiles: [[0, 0], [3, 0], [0, 3]],
+    maps: [
+      ['>..o'],
+      ['o..<'],
+      ['o', '.', '.', '^'],
+    ],
+  },
+
+  {
+    id: 'mark-the-square',
+    section: 0,
+    topic: 'Your own commands',
+    name: 'Mark the square',
+    task: 'Place a token on each of the four marked corners and return to the starting flag. Complete markCorner() so it marks one corner and prepares Nino for the next one.',
+    idea: 'A pattern does not have to go in a straight line. At each corner, Nino can do the same job again, even though the direction has changed. Think about where Nino should be and which way Nino should face when markCorner() finishes.',
+    starter: program`
+define main() {
+    markCorner();
+    markCorner();
+    markCorner();
+    markCorner();
+}
+
+define markCorner() {
+    
+}
+`,
+    goal: 'corners',
+    maxCommands: 8,
+    flagTiles: [[0, 2], [2, 0]],
+    maps: [
+      [
+        '...',
+        '.#.',
+        '>..',
+      ],
+      [
+        '..<',
+        '.#.',
+        '...',
+      ],
+    ],
+  },
+
+  {
+    id: 'mirror-steps',
+    section: 0,
+    topic: 'Your own commands',
+    name: 'Mirror steps',
+    task: 'Pick up all four tokens by alternating left and right steps. leftStep() is already written. Complete rightStep().',
+    idea: 'Some patterns are mirror images of each other. Compare the movement you learned in Zigzag with the movement Nino needs on the other side. Which instructions must change? Which should stay the same?',
+    starter: program`
+define main() {
+    leftStep();
+    rightStep();
+    leftStep();
+    rightStep();
+}
+
+define leftStep() {
+    turnLeft();
+    moveForward();
+    turnRight();
+    moveForward();
+    pickToken();
+}
+
+define rightStep() {
+    
+}
+`,
+    goal: 'noTokens',
+    maxCommands: 14,
+    maps: [
+      [
+        '.o.o#',
+        '>.o.o',
+      ],
+    ],
+  },
+
+  {
+    id: 'back-to-the-hallway',
+    section: 0,
+    topic: 'Your own commands',
+    name: 'Back to the hallway',
+    task: 'Collect the token in the nook, return to the hallway facing the original direction, and reach the flag. Complete returnToHall(). The other commands are already written.',
+    idea: 'A command can call other commands to do smaller jobs. visitNook() takes Nino into the nook and picks up the token, then asks returnToHall() to bring Nino back. Think about where Nino is and which way Nino faces at the start and end of each job. Giving each command a clear job makes the program easier to understand.',
+    starter: program`
+define main() {
+    visitNook();
+    moveForward();
+    moveForward();
+}
+
+define visitNook() {
+    turnLeft();
+    moveForward();
+    pickToken();
+    returnToHall();
+}
+
+define returnToHall() {
+    
+}
+
+define turnAround() {
+    turnLeft();
+    turnLeft();
+}
+`,
+    goal: 'noTokens',
+    maxCommands: 12,
+    maps: [
+      [
+        'o##',
+        '>.*',
+      ],
+      [
+        'vo',
+        '.#',
+        '*#',
+      ],
+      [
+        '*.<',
+        '##o',
+      ],
+    ],
+  },
+
   {
     id: "fetch-and-return",
     section: 0,
@@ -3074,7 +3281,6 @@ define turnAround() {
     ],
   },
 
-  // Level 6
   {
     id: 'harvest',
     section: 0,
@@ -3095,7 +3301,6 @@ repeat (3) {
     ],
   },
 
-  // Level 7
   {
     id: 'one-turn-direction',
     section: 0,
@@ -3120,11 +3325,10 @@ repeat (3) {
     ],
   },
 
-  // Level 8
   {
     id: 'around-the-pond',
     section: 0,
-    topic: 'Repeat',
+    topic: 'Reuse your commands',
     name: 'Around the pond',
     task: 'Put a token on every marked tile around the pond.',
     idea: 'A repeat can sit inside another repeat. One side is a repeat, and there are four sides.',
@@ -3151,7 +3355,6 @@ repeat (4) {
     ],
   },
 
-  // Level 9
   {
     id: "three-squares",
     section: 0,
@@ -3187,14 +3390,13 @@ define drawSquare() {
     ],
   },
 
-  // Level 10
   {
     id: 'maybe-a-token',
     section: 0,
     topic: 'If',
     name: 'Maybe a token',
-    task: 'Pick up all tokens in the eight tiles ahead. Each map has them in other places, and your one program must work on all of them.',
-    idea: 'if asks a question first. The block runs only when the answer is true.',
+    task: 'Pick up all tokens in the eight tiles ahead. Tokens can be in different places, or there may be none. Your one program must work on all maps.',
+    idea: 'if asks a question first. The block runs only when the answer is true. A good program should work not only in typical situations but also in the smallest, simplest and most unusual situations allowed by the problem.',
     example: code`
 if (onToken()) {
     pickToken();
@@ -3214,10 +3416,10 @@ define main() {
       ['>o.oo..o.'],
       ['>.o...ooo'],
       ['>oo..o..o'],
+      ['>........'],
     ],
   },
 
-  // Level 11
   {
     id: 'swap',
     section: 0,
@@ -3239,17 +3441,17 @@ if (frontIsClear()) {
       ['>.oo.o..o'],
       ['>o....ooo'],
       ['>oooooooo'],
+      ['>........'],
     ],
   },
 
-  // Level 12
   {
     id: "check-every-nook",
     section: 0,
-    topic: "Debugging",
+    topic: "If",
     name: "Check every nook",
     task: "Collect every token and reach the flag. The program from Fetch and return is already written, but some nooks are empty. Run it and find out why it fails. Fix fetchToken() so it works whether the nook has a token or not.",
-    idea: "Debugging means finding and correcting errors in a program. Modularity makes this easier: repair one command, not three copies of the same instructions. Only pick up a token if onToken() is true. The rest of main() should not need to change.",
+    idea: "You can check whether there is a token using onToken() after entering the nook, or tokenAhead() before entering it. The question tokenAhead() is true when the next tile contains a token. Remember that fetchToken() must return Nino to the same tile facing the same direction, even when the nook is empty.",
     example: code`
 if (onToken()) {
     turnRight();
@@ -3290,14 +3492,13 @@ define turnAround() {
     ],
   },
 
-  // Level 13
   {
     id: 'to-the-wall',
     section: 0,
     topic: 'While',
     name: 'End of the hallway',
     task: 'Walk to the flag at the end of the hallway. Every hallway has a different length, so counting does not help.',
-    idea: 'while asks the question again after every round. It stops when the answer is false.',
+    idea: 'while asks the question before the first round and again after every round. It stops when the answer is false, so the block may never run. A good program should work not only in typical situations but also in the smallest, simplest and most unusual situations allowed by the problem.',
     example: code`
 while (onToken()) {
     pickToken();
@@ -3307,21 +3508,22 @@ while (onToken()) {
     starter: EMPTY_PROGRAM,
     goal: 'noTokens',
     maxCommands: 2,
+    flagTiles: [null, null, null, [0, 0]],
     maps: [
       ['>......*'],
       ['>..*####'],
       ['>....*##'],
+      ['>'],
     ],
   },
 
-  // Level 14
   {
     id: 'sweep-the-hallway',
     section: 0,
     topic: 'While',
     name: 'Sweep the hallway',
     task: 'Clear the hallway. You know neither how long it is nor where the tokens are.',
-    idea: 'Put an if inside a while: keep going, and decide on every tile.',
+    idea: 'Put an if inside a while: keep going, and decide on every tile. Remember to check the very first tile, before moving.',
     example: code`
 while (onToken()) {
     pickToken();
@@ -3337,17 +3539,17 @@ while (onToken()) {
       ['>.oo..o.o'],
       ['>o.o#####'],
       ['>...oo.##'],
+      ['R'],
     ],
   },
 
-  // Level 15
   {
     id: 'fill-the-gaps',
     section: 0,
     topic: 'Not',
     name: 'Fill the gaps',
     task: 'Some tiles in the hallway have no token. Put one there, so that every tile has exactly one.',
-    idea: '! means “not”. It turns the answer around: !onToken() is true when there is no token.',
+    idea: '! means “not”. It turns the answer around: !onToken() is true when there is no token. Remember to check the tile Nino starts on, too. A good program should work not only in typical situations but also in the smallest, simplest and most unusual situations allowed by the problem.',
     example: code`
 if (!frontIsClear()) {
     turnLeft();
@@ -3360,10 +3562,10 @@ if (!frontIsClear()) {
       ['Ro.oo..o.'],
       ['R....'],
       ['Rooo.o'],
+      ['>'],
     ],
   },
 
-  // Level 16
   {
     id: 'only-the-first-one',
     section: 0,
@@ -3386,7 +3588,6 @@ while (!frontIsClear()) {
     ],
   },
 
-  // Level 17
   {
     id: 'doors-on-the-left',
     section: 0,
@@ -3419,11 +3620,10 @@ if (rightIsClear()) {
     ],
   },
 
-  // Level 18
   {
     id: "nooks-anywhere",
     section: 0,
-    topic: "Reuse your commands",
+    topic: "Left and right",
     name: "Nooks anywhere",
     task: "Collect every token in the nooks to Nino’s left and finish at the flag. Nooks can occur anywhere, even at the first or last tile, and some are empty.",
     idea: "Your corrected fetchToken() command from Check every nook is already provided. It knows how to visit a nook safely and return to the same position and direction. main() only has to decide when to call it. This is abstraction: use a tested command without having to think about its internal steps every time.",
@@ -3461,7 +3661,6 @@ define turnAround() {
     ],
   },
 
-  // Level 19
   {
     id: 'left-or-right',
     section: 0,
@@ -3496,7 +3695,157 @@ while (frontIsClear()) {
     ],
   },
 
-  // Level 20
+  {
+    id: 'first-and-last',
+    section: 0,
+    topic: 'Practice',
+    name: 'First and last',
+    task: 'Put a token on the first and last tiles of the hallway and finish at the flag. If the hallway has only one tile, put just one token there.',
+    idea: 'Think about what happens when the first and last tiles are the same. A good program should work on the smallest and simplest map as well as on longer hallways.',
+    starter: EMPTY_PROGRAM,
+    goal: 'circles',
+    maxCommands: 3,
+    flagTiles: [null, null, [0, 0]],
+    circleTiles: [
+      [[0, 0], [7, 0]],
+      [[5, 0], [0, 0]],
+      [[0, 0]],
+    ],
+    maps: [
+      ['>......*'],
+      ['*....<'],
+      ['^'],
+    ],
+  },
+
+  {
+    id: 'the-marked-turn',
+    section: 0,
+    topic: 'Practice',
+    name: 'The marked turn',
+    task: 'Pick up the first token, including a token on Nino’s starting tile if there is one. Enter the side passage at that tile and follow it to the flag. Leave the other tokens where they are.',
+    idea: 'Divide the journey into three parts: finding the token, choosing the direction of the side passage, and reaching the flag. Each part has a different job.',
+    starter: EMPTY_PROGRAM,
+    goal: 'circles',
+    maxCommands: 5,
+    circleTiles: [
+      [[5, 2]],
+      [[3, 0]],
+      [[0, 2]],
+    ],
+    maps: [
+      [
+        '##*####',
+        '##.####',
+        '>.o..o.',
+      ],
+      [
+        'R..o.',
+        '.####',
+        '*####',
+      ],
+      [
+        '###*##',
+        '###.##',
+        'o..o.<',
+      ],
+    ],
+  },
+
+  {
+    id: 'around-the-rectangle',
+    section: 0,
+    topic: 'Practice',
+    name: 'Around the rectangle',
+    task: 'Collect all the tokens around the rectangle and return to the flag on Nino’s starting tile. The rectangles have different sizes and the tokens can be anywhere along their edges.',
+    idea: 'The four sides follow the same pattern, even when their lengths are different. The last tile of each side is also the first tile of the next side. Think about when to check for a token.',
+    starter: EMPTY_PROGRAM,
+    goal: 'noTokens',
+    maxCommands: 3,
+    flagTiles: [[0, 2], [4, 0], [0, 0]],
+    maps: [
+      [
+        '.o..o',
+        '.###.',
+        'R.o..',
+      ],
+      [
+        '..o.<',
+        '.###.',
+        'o###.',
+        '..o..',
+      ],
+      [
+        'v.',
+        'oo',
+      ],
+    ],
+  },
+
+  {
+    id: 'two-bends',
+    section: 0,
+    topic: 'Practice',
+    name: 'Two bends',
+    task: 'Collect all the tokens and finish at the flag. The path has exactly two bends, but distances, turning directions and token positions can change.',
+    idea: 'Write a reusable command that collects tokens along one straight part of the path. You can use it for every straight part, no matter its length or direction. Then think about what Nino must do at each bend.',
+    starter: EMPTY_PROGRAM,
+    goal: 'noTokens',
+    maxCommands: 7,
+    maps: [
+      [
+        '###o.*',
+        '###.##',
+        '>.oo##',
+      ],
+      [
+        '##o.o<',
+        '##.###',
+        '##o###',
+        '*.o###',
+      ],
+      [
+        '#Ro.',
+        '###o',
+        '###.',
+        '*..o',
+      ],
+    ],
+  },
+
+  {
+    id: 'deliver-the-mail',
+    section: 0,
+    topic: 'Practice',
+    name: 'Deliver the mail',
+    task: 'Place a token in a nook on Nino’s left only if there is a token on the hallway tile next to it. Leave the original hallway tokens unchanged and finish at the flag. Some hallway tokens have no nook on the left, and some nooks have no token next to them.',
+    idea: 'Nino needs to make two decisions, one inside the other. Think about when a delivery is necessary. Give the delivery its own command, so Nino can use it at each hallway tile and return to the same place facing the same direction.',
+    starter: EMPTY_PROGRAM,
+    goal: 'circles',
+    maxCommands: 10,
+    flagTiles: [null, [5, 1], null],
+    circleTiles: [
+      [[1, 1], [3, 1], [5, 1], [3, 0], [5, 0]],
+      [[0, 1], [2, 1], [3, 1], [5, 1], [0, 0], [3, 0], [5, 0]],
+      [[0, 1]],
+    ],
+    maps: [
+      [
+        '.##.#.#',
+        '>o.o.o*',
+      ],
+      [
+        '.##.#.',
+        'R.oo.o',
+        '#.#..#',
+      ],
+      [
+        '#.#',
+        'R.*',
+      ],
+    ],
+  },
+
   {
     id: 'crossings',
     section: 0,
@@ -3532,7 +3881,6 @@ if (frontIsClear() && onToken()) {
     ],
   },
 
-  // Level 21
   {
     id: 'any-door',
     section: 0,
@@ -3567,7 +3915,6 @@ if (onToken() || frontIsClear()) {
     ],
   },
 
-  // Level 22
   {
     id: 'closed-on-both-sides',
     section: 0,
@@ -3602,7 +3949,6 @@ if (!(onToken() || frontIsClear())) {
     ],
   },
 
-  // Level 23
   {
     id: 'one-wall-sensor',
     section: 0,
@@ -3639,14 +3985,13 @@ turnRight();
     ],
   },
 
-  // Level 24
   {
     id: 'eat-the-line',
     section: 0,
     topic: 'Looking ahead',
     name: 'Eat the line',
     task: 'Pick up the line of tokens in front of Nino, however long it is. After the first gap, leave everything as it is.',
-    idea: 'tokenAhead() looks at the next tile, before Nino goes there. onToken() looks at the tile Nino is on.',
+    idea: 'tokenAhead() looks at the next tile, before Nino goes there. It is false if the next tile is empty or does not exist. onToken() looks at the tile Nino is on. A good program should work not only in typical situations but also in the smallest, simplest and most unusual situations allowed by the problem.',
     example: code`
 if (tokenAhead()) {
     repeat (2) {
@@ -3661,10 +4006,10 @@ if (tokenAhead()) {
       ['>ooo..o.o'],
       ['>o.ooo'],
       ['>oooooo'],
+      ['>.oo'],
     ],
   },
 
-  // Level 25
   {
     id: 'stop-in-time',
     section: 0,
@@ -3680,14 +4025,15 @@ while (!onToken() && !leftIsClear()) {
     starter: EMPTY_PROGRAM,
     goal: 'unchanged',
     maxCommands: 2,
+    flagTiles: [null, null, null, [0, 0]],
     maps: [
       ['>...*o..'],
       ['>.....*'],
       ['>.*o...o'],
+      ['>o..'],
     ],
   },
 
-  // Level 26
   {
     id: 'look-without-looking-ahead',
     section: 0,
@@ -3703,15 +4049,16 @@ while (frontIsClear() && !onToken()) {
     starter: EMPTY_PROGRAM,
     goal: 'unchanged',
     allowedQuestions: ['frontIsClear', 'onToken'],
+    flagTiles: [null, null, null, null, [0, 0]],
     maps: [
       ['>..*o..o'],
       ['>......*'],
       ['>*o.....'],
       ['>..*o'],
+      ['>o..'],
     ],
   },
 
-  // Level 27
   {
     id: 'three-ways',
     section: 0,
@@ -3746,7 +4093,6 @@ if (onToken()) {
     ],
   },
 
-  // Level 28
   {
     id: 'one-in-each-corner',
     section: 0,
@@ -3786,7 +4132,6 @@ repeat (2) {
     ],
   },
 
-  // Level 29
   {
     id: 'sweep-and-return',
     section: 0,
@@ -3813,7 +4158,6 @@ while (frontIsClear()) {
     ],
   },
 
-  // Level 30
   {
     id: 'over-the-wall',
     section: 0,
@@ -3860,7 +4204,6 @@ turnRight();
     ],
   },
 
-  // Level 31
   {
     id: 'find-north',
     section: 0,
@@ -3906,7 +4249,6 @@ if (!facingNorth()) {
     ],
   },
 
-  // Level 32
   {
     id: 'one-compass-sensor',
     section: 0,
@@ -3941,7 +4283,6 @@ while (!facingNorth()) {
     ],
   },
 
-  // Level 33
   {
     id: 'winding-path',
     section: 0,
@@ -3980,7 +4321,6 @@ while (frontIsClear()) {
     ],
   },
 
-  // Level 34
   {
     id: 'follow-the-trail',
     section: 0,
@@ -4023,7 +4363,6 @@ repeat (4) {
     ],
   },
 
-  // Level 35
   {
     id: 'the-maze',
     section: 0,
@@ -4060,7 +4399,6 @@ repeat (4) {
 
   // -------------------- Medium --------------------
 
-  // Level 36
   {
     id: 'find-the-door',
     section: 1,
@@ -4090,7 +4428,6 @@ repeat (4) {
     ],
   },
 
-  // Level 37
   {
     id: 'bring-it-home',
     section: 1,
@@ -4108,7 +4445,6 @@ repeat (4) {
     ],
   },
 
-  // Level 38
   {
     id: 'stairs-of-any-height',
     section: 1,
@@ -4145,7 +4481,6 @@ while (!frontIsClear()) {
     ],
   },
 
-  // Level 39
   {
     id: 'to-the-very-end',
     section: 1,
@@ -4189,7 +4524,6 @@ while (onToken() || tokenAhead()) {
     ],
   },
 
-  // Level 40
   {
     id: 'every-second-tile',
     section: 1,
@@ -4206,7 +4540,6 @@ while (onToken() || tokenAhead()) {
     ],
   },
 
-  // Level 41
   {
     id: 'a-pond-of-any-size',
     section: 1,
@@ -4249,7 +4582,6 @@ repeat (2) {
     ],
   },
 
-  // Level 42
   {
     id: 'signposts',
     section: 1,
@@ -4288,7 +4620,6 @@ if (onToken()) {
     ],
   },
 
-  // Level 43
   {
     id: 'diagonal',
     section: 1,
@@ -4329,10 +4660,10 @@ define knightMove() {
         '.......',
         '>......',
       ],
+      ['..', '>.'],
     ],
   },
 
-  // Level 44
   {
     id: 'one-side-only',
     section: 1,
@@ -4373,7 +4704,6 @@ if ((frontIsClear() && !onToken()) || tokenAhead()) {
     ],
   },
 
-  // Level 45
   {
     id: 'four-corners',
     section: 1,
@@ -4410,7 +4740,6 @@ if ((frontIsClear() && !onToken()) || tokenAhead()) {
     ],
   },
 
-  // Level 46
   {
     id: 'wells',
     section: 1,
@@ -4446,7 +4775,6 @@ if ((frontIsClear() && !onToken()) || tokenAhead()) {
     ],
   },
 
-  // Level 47
   {
     id: 'fruit-trees',
     section: 1,
@@ -4486,7 +4814,6 @@ if ((frontIsClear() && !onToken()) || tokenAhead()) {
     ],
   },
 
-  // Level 48
   {
     id: 'nooks',
     section: 1,
@@ -4528,7 +4855,6 @@ define lookLeftAndBack() {
     ],
   },
 
-  // Level 49
   {
     id: 'hurdles',
     section: 1,
@@ -4578,7 +4904,6 @@ define goAround() {
     ],
   },
 
-  // Level 50
   {
     id: 'top-shelf',
     section: 1,
@@ -4636,13 +4961,12 @@ define carry() {
     ],
   },
 
-  // Level 51
   {
     id: 'clean-the-room',
     section: 1,
     name: 'Clean the room',
     task: 'Pick up every token in the room. The rooms have different sizes.',
-    idea: 'Solve one row first, as its own command. Then repeat it while there is another row.',
+    idea: 'Solve one row first, as its own command. Then repeat it while there is another row. A row may consist of just one tile.',
     breakdown: [
       "Work row by row. First clean the starting tile and all tiles ahead in the current row.",
       "At the end of a row, turn toward the next row, move once and turn again so you face the opposite way.",
@@ -4690,12 +5014,12 @@ define cleanRow() {
         '>.o',
       ],
       ['>.oo.o.o'],
+      ['o', '.', 'o', 'R'],
     ],
   },
 
   // -------------------- Hard --------------------
 
-  // Level 52
   {
     id: 'find-the-exit',
     section: 2,
@@ -4753,7 +5077,6 @@ define followBoundary() {
     ],
   },
 
-  // Level 53
   {
     id: 'binary-plus-one',
     section: 2,
@@ -4781,7 +5104,6 @@ define followBoundary() {
     ],
   },
 
-  // Level 54
   {
     id: 'around-the-castle',
     section: 2,
@@ -4821,7 +5143,6 @@ define followBoundary() {
     ],
   },
 
-  // Level 55
   {
     id: 'snail-shell',
     section: 2,
@@ -4857,7 +5178,6 @@ define followBoundary() {
     ],
   },
 
-  // Level 56
   {
     id: 'checkerboard',
     section: 2,
@@ -4927,7 +5247,6 @@ define advanceAndMark() {
     ],
   },
 
-  // Level 57
   {
     id: 'gravity',
     section: 2,
@@ -4999,7 +5318,6 @@ define packColumn() {
     ],
   },
 
-  // Level 58
   {
     id: 'sort-the-bars',
     section: 2,
@@ -5041,13 +5359,12 @@ o...          oooo
     ],
   },
 
-  // Level 59
   {
     id: 'find-the-middle',
     section: 2,
     name: 'Find the middle',
     task: 'Put one token on the middle tile of the hallway, and leave no others. The length is always odd.',
-    idea: 'Nino cannot count, but two tokens can mark the ends of a hallway. Move one marker one tile toward the other, then do the same from the other end. After both markers have moved, the middle is still the same. This works until the two markers are next to each other. The example shows successive positions for a hallway of seven tiles: o means a token and . means an empty tile.',
+    idea: 'Nino cannot count, but two tokens can mark the ends of a hallway. First consider what happens when the hallway has only one tile. In a longer hallway, move one marker one tile toward the other, then do the same from the other end. After both markers have moved, the middle is still the same. This works until the two markers are next to each other. The example shows successive positions for a hallway of seven tiles: o means a token and . means an empty tile.',
     example: code`
 o.....o
 .o....o
@@ -5058,13 +5375,13 @@ o.....o
 ...o...
 `,
     breakdown: [
-      "Place a token at each end. The middle tile lies between them.",
+      "First consider a hallway with only one tile. For longer hallways, place a token at each end. The middle tile lies between them.",
       "Move the current marker one tile toward the other, then walk to the other marker and turn around. Repeat, alternating ends.",
       "When the markers are next to each other, remove the marker Nino is standing on. The other marker is exactly in the middle.",
     ],
     assistedStarter: program`
 define main() {
-    // TODO: Mark both ends, move the markers inward alternately, and leave just the middle marker.
+    // TODO: Handle a one-tile hallway. Otherwise mark both ends and move the markers inward. Leave just the middle marker.
 }
 
 define goToEnd() {
@@ -5094,10 +5411,10 @@ define goToMarker() {
       ['>....'],
       ['>............'],
       ['>................'],
+      ['>'],
     ],
   },
 
-  // Level 60
   {
     id: 'double-it',
     section: 2,
@@ -5180,13 +5497,12 @@ define returnToUpperLeft() {
 
   // -------------------- Recursion --------------------
 
-  // Level 61
   {
     id: 'recursion-first',
     section: RECURSION_SECTION,
     name: "One step at a time",
     task: "Reach the flag at the end of the hallway using a command that calls itself, instead of a loop. Recursion is a fundamental idea in computer science: solve a problem by solving a smaller version of the same problem. It is used in searches, folder trees and many other algorithms.",
-    idea: "If Nino can move forward, it can take one step and call the same command again. The remaining problem is now smaller. When Nino cannot move forward, the condition is false and the calls stop. This stopping condition is called the base case.",
+    idea: "If Nino can move forward, it can take one step and call the same command again. The remaining problem is now smaller. When Nino cannot move forward, the condition is false and the calls stop. This stopping condition is called the base case. Nino may already be at the flag when the command is first called.",
     example: code`
 define goToEnd() {
     if (frontIsClear()) {
@@ -5197,6 +5513,7 @@ define goToEnd() {
 `,
     starter: EMPTY_PROGRAM,
     goal: 'noTokens',
+    flagTiles: [null, null, null, null, null, [0, 0]],
     maps: [
       [
         '>*',
@@ -5213,10 +5530,10 @@ define goToEnd() {
       [
         '>.*',
       ],
+      ['>'],
     ],
   },
 
-  // Level 62
   {
     id: 'recursion-stop',
     section: RECURSION_SECTION,
@@ -5258,7 +5575,6 @@ define followTokens() {
     ],
   },
 
-  // Level 63
   {
     id: 'recursion-return',
     section: RECURSION_SECTION,
@@ -5292,7 +5608,6 @@ define followTokens() {
     ],
   },
 
-  // Level 64
   {
     id: 'recursion-tunnels',
     section: RECURSION_SECTION,
@@ -5370,7 +5685,6 @@ define visitTunnel() {
     ],
   },
 
-  // Level 65
   {
     id: 'recursion-tree',
     section: RECURSION_SECTION,
@@ -5463,13 +5777,12 @@ define exploreBranch() {
     ],
   },
 
-  // Level 66
   {
     id: 'the-cave',
     section: RECURSION_SECTION,
     name: 'The cave',
     task: 'Collect every token in the cave. The tunnels branch, and nobody tells you how many tokens there are. Use recursion.',
-    idea: 'Apply the recursive exploration from the previous puzzle. Explore every tunnel that branches from the current tile, then return to where you came from.',
+    idea: 'Apply the recursive exploration from "The branching tree". Explore every tunnel that branches from the current tile, then return to where you came from.',
     example: code`
 // walks to the end of the path, then back again
 define thereAndBack() {
@@ -5534,7 +5847,6 @@ define exploreBranch() {
     ],
   },
 
-  // Level 67
   {
     id: 'been-here-before',
     section: RECURSION_SECTION,
@@ -5581,7 +5893,6 @@ define visit() {
 
   // -------------------- Challenges --------------------
 
-  // Level 68
   {
     id: 'the-labyrinth',
     section: 4,
@@ -5625,7 +5936,6 @@ define visit() {
     ],
   },
 
-  // Level 69
   {
     id: 'final-boss',
     section: 4,
@@ -5699,12 +6009,11 @@ define clearTokens() {
 
   // -------------------- Tokens --------------------
 
-  // Level 70
   {
     id: 'limited-supply',
     section: RESOURCE_SECTION,
     name: "Limited supply",
-    task: "In this collection, Nino has a limited supply of tokens, shown above the map. The palette has two new buttons: buildBridge(), which spends a token to build a bridge on a dashed tile, and bridgeAhead(), which asks whether an unbuilt bridge site is immediately ahead. You will use them in the next puzzle. For now, fill every tile in the hallway with a token and finish at the flag. There are exactly enough tokens for this job.",
+    task: "In this collection, Nino has a limited supply of tokens, shown above the map. The palette has two new buttons: buildBridge(), which spends a token to build a bridge on a dashed tile, and bridgeAhead(), which asks whether an unbuilt bridge site is immediately ahead. You will use them in \"The bridge\". For now, fill every tile in the hallway with a token and finish at the flag. There are exactly enough tokens for this job.",
     idea: "Picking up a token increases the number carried. Dropping one decreases it. Unlike earlier puzzles, Nino cannot drop a token when the supply is empty. The number of carried and loose tokens stays constant. This is called conservation. There are exactly enough tokens to fill the empty tiles.",
     example: code`
 if (onToken()) {
@@ -5728,7 +6037,6 @@ if (onToken()) {
     ],
   },
 
-  // Level 71
   {
     id: 'first-bridge',
     section: RESOURCE_SECTION,
@@ -5757,7 +6065,6 @@ if (bridgeAhead()) {
     ],
   },
 
-  // Level 72
   {
     id: 'over-and-back',
     section: RESOURCE_SECTION,
@@ -5780,7 +6087,6 @@ if (bridgeAhead()) {
     ],
   },
 
-  // Level 73
   {
     id: 'collect-your-supplies',
     section: RESOURCE_SECTION,
@@ -5808,7 +6114,6 @@ if (bridgeAhead()) {
     ],
   },
 
-  // Level 74
   {
     id: 'fetch-one-token',
     section: RESOURCE_SECTION,
@@ -5842,7 +6147,6 @@ if (bridgeAhead()) {
     ],
   },
 
-  // Level 75
   {
     id: 'bridge-or-detour',
     section: RESOURCE_SECTION,
@@ -5873,7 +6177,6 @@ if (bridgeAhead()) {
     ],
   },
 
-  // Level 76
   {
     id: 'the-last-token',
     section: RESOURCE_SECTION,
@@ -5908,7 +6211,6 @@ if (bridgeAhead()) {
     ],
   },
 
-  // Level 77
   {
     id: 'build-a-route',
     section: RESOURCE_SECTION,
@@ -5942,13 +6244,12 @@ if (bridgeAhead()) {
     ],
   },
 
-  // Level 78
   {
     id: 'empty-your-pockets',
     section: RESOURCE_SECTION,
     name: "Empty your pockets",
     task: "Lay all the tokens Nino is carrying in a continuous line, starting at the first tile. If Nino has no tokens, leave the hallway empty. The command palette has a new T/F question: hasTokens(), which is true when Nino is carrying at least one token.",
-    idea: "Nino’s pocket acts as a counter: dropping a token subtracts one from the supply. Use hasTokens() to test whether the counter is greater than zero. A loop can run until this counter reaches zero, even if it is already zero at the start. In the next collection, variables let Nino remember and change any integer, not just the token supply.",
+    idea: "Nino’s pocket acts as a counter: dropping a token subtracts one from the supply. Use hasTokens() to test whether the counter is greater than zero. A loop can run until this counter reaches zero, even if it is already zero at the start. After dropping the last token, Nino may already be at the end of the hallway. In the next collection, variables let Nino remember and change any integer, not just the token supply.",
     example: code`
 while (hasTokens()) {
     // Use one token at a time.
@@ -5957,20 +6258,21 @@ while (hasTokens()) {
     starter: EMPTY_PROGRAM,
     goal: 'circles',
     showInventoryQuestion: true,
-    startTokens: [2, 5, 0],
+    startTokens: [2, 5, 0, 1],
     circleTiles: [
       [[0, 0], [1, 0]],
       [[0, 0], [1, 0], [2, 0], [3, 0], [4, 0]],
       [],
+      [[0, 0]],
     ],
     maps: [
       ['>.......'],
       ['>.......'],
       ['>.......'],
+      ['>'],
     ],
   },
 
-  // Level 79
   {
     id: 'pocket-harvest',
     section: RESOURCE_SECTION,
@@ -6031,7 +6333,6 @@ define nextRow() {
 
   // -------------------- Variables --------------------
 
-  // Level 80
   {
     id: 'growing-steps',
     section: VARIABLE_SECTION,
@@ -6054,7 +6355,6 @@ turns becomes turns + 1;
     ],
   },
 
-  // Level 81
   {
     id: 'remember-distance',
     section: VARIABLE_SECTION,
@@ -6080,7 +6380,6 @@ if (onToken()) {
     ],
   },
 
-  // Level 82
   {
     id: 'count-empty-tiles',
     section: VARIABLE_SECTION,
@@ -6148,7 +6447,6 @@ define inspect() {
     ],
   },
 
-  // Level 83
   {
     id: 'signal-state',
     section: VARIABLE_SECTION,
@@ -6230,7 +6528,6 @@ define readSignals() {
     ],
   },
 
-  // Level 84
   {
     id: 'alternate-signals',
     section: VARIABLE_SECTION,
@@ -6311,7 +6608,6 @@ define mark() {
     ],
   },
 
-  // Level 85
   {
     id: 'measured-spacing',
     section: VARIABLE_SECTION,
@@ -6381,7 +6677,6 @@ define mark() {
     ],
   },
 
-  // Level 86
   {
     id: 'longer-hall',
     section: VARIABLE_SECTION,
@@ -6473,7 +6768,6 @@ define goToUpper() {
     ],
   },
 
-  // Level 87
   {
     id: 'sum-and-difference',
     section: VARIABLE_SECTION,
@@ -6552,7 +6846,6 @@ define measure() {
     ],
   },
 
-  // Level 88
   {
     id: 'fullest-row',
     section: VARIABLE_SECTION,
@@ -6648,7 +6941,6 @@ define inspectRow() {
     ],
   },
 
-  // Level 89
   {
     id: 'remember-heading',
     section: VARIABLE_SECTION,
@@ -6740,7 +7032,6 @@ define fetchNorthToken() {
     ],
   },
 
-  // Level 90
   {
     id: 'copy-address',
     section: VARIABLE_SECTION,
@@ -7089,14 +7380,14 @@ define main() {
     const questions = questionsFor(allowsResources(level()))
       .filter((name) => name !== 'hasTokens' || level().showInventoryQuestion);
     const group = (className, title, labels) => `
-      <div class="${className}">
+      <div class="palette-group ${className}">
         <h3>${title}</h3>
         ${labels.map(paletteButton).join('')}
       </div>`;
     byId('palette').innerHTML =
       group('command-color', 'Commands', commandsFor(allowsResources(level())).map((name) => `${name}();`)) +
-      group('question-color', 'T/F questions', questions.map((name) => `${name}()`)) +
-      group('operator-color side-by-side', 'Not, and, or', Object.keys(OPERATORS)) +
+      `<div class="palette-questions">${group('question-color', 'T/F questions', questions.map((name) => `${name}()`))}
+        ${group('operator-color side-by-side', 'Not, and, or', Object.keys(OPERATORS))}</div>` +
       group('block-color side-by-side', 'Building blocks', Object.keys(BUILDING_BLOCKS)) +
       (allowsVariables(level()) ?
         group('variable-color side-by-side', 'Variables', VARIABLE_KEYWORDS) +
@@ -7195,12 +7486,12 @@ define main() {
             stroke="#0d5c57" stroke-width="2.5" stroke-dasharray="5 3.5"/>`;
 
   const FLAG_PICTURE = `
-    <path d="M18 50V10" stroke="#10302e" stroke-width="4" stroke-linecap="round"/>
-    <path d="M20 11q14-6 26 3q-12 5-1 15q-14-4-25 2z" fill="#c93516"/>`;
+    <path d="M15 50V10" stroke="#10302e" stroke-width="4" stroke-linecap="round"/>
+    <path d="M17 11q14-6 26 3q-12 5-1 15q-14-4-25 2z" fill="#c93516"/>`;
 
   const TOKEN_PICTURE = `
     <circle cx="32.12" cy="32.12" r="15" fill="#8a6300"/>
-    <circle cx="30" cy="30" r="15" fill="#ffc41f"/>
+    <circle cx="30" cy="30" r="15" fill="#efb414"/>
     <circle cx="30" cy="30" r="9" fill="none" stroke="#b98500" stroke-width="2.5"/>`;
 
   // The robot looks to the right (east) and is drawn around the point 0,0, so that it can be rotated.
@@ -7209,8 +7500,8 @@ define main() {
     <rect x="-21" y="12" width="42" height="11" rx="5" fill="#1c2b2a"/>
     <path d="M-15.75 -20H16M-15.75 20H16" stroke="#465c59" stroke-width="4" stroke-dasharray="1.5 4.5"/>
     <g transform="scale(0.95)">
-      <rect x="-19" y="-17" width="38" height="34" rx="9" fill="#a92a10"/>
-      <rect x="-19" y="-17" width="35" height="31" rx="9" fill="#ff5a36"/>
+      <path fill-rule="evenodd" d="M-10 -17 H10 A9 9 0 0 1 19 -8 V8 A9 9 0 0 1 10 17 H-10 A9 9 0 0 1 -19 8 V-8 A9 9 0 0 1 -10 -17 Z M-12 4 h3 v3 h-3 Z" fill="#a92a10"/>
+      <path fill-rule="evenodd" d="M-10 -17 H7 A9 9 0 0 1 16 -8 V5 A9 9 0 0 1 7 14 H-10 A9 9 0 0 1 -19 5 V-8 A9 9 0 0 1 -10 -17 Z M-12 4 h3 v3 h-3 Z" fill="#ff5a36"/>
       <rect x="3" y="-13" width="15" height="26" rx="7" fill="#fff"/>
       <circle cx="11.5" cy="-6" r="4.6" fill="#10302e"/>
       <circle cx="11.5" cy="6" r="4.6" fill="#10302e"/>
